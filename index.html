@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>MUN Delegate Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root { --primary: #1a2a6c; --accent: #c9a050; --bg: #f8f9fa; --white: #ffffff; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { font-family: 'Inter', sans-serif; background-color: var(--bg); margin: 0; padding: 20px 10px; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; }
+    .portal-card { background: var(--white); padding: 35px 25px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); width: 100%; max-width: 420px; text-align: center; border-bottom: 6px solid var(--accent); animation: pageIn 0.6s ease-out; }
+    h2 { font-family: 'Playfair Display', serif; color: var(--primary); font-size: 26px; margin: 0 0 10px 0; }
+    .line { width: 45px; height: 3px; background: var(--accent); margin: 0 auto 20px; border-radius: 2px; }
+    .subtitle { color: #666; font-size: 13px; margin-bottom: 25px; }
+    input { width: 100%; padding: 15px; border: 2px solid #eef0f2; border-radius: 12px; font-size: 16px; outline: none; background: #fdfdfd; margin-bottom: 15px; }
+    button { background: var(--primary); color: white; border: none; padding: 16px; width: 100%; border-radius: 12px; font-weight: 600; font-size: 14px; letter-spacing: 1.5px; cursor: pointer; transition: 0.3s; }
+    #result { margin-top: 25px; padding: 20px; border-radius: 15px; display: none; text-align: left; background: #fcfcfc; border: 1px solid #eee; }
+    .label { font-size: 9px; text-transform: uppercase; color: var(--accent); font-weight: 800; letter-spacing: 1.2px; margin-bottom: 6px; }
+    .val { font-size: 17px; font-weight: 600; color: var(--primary); margin-bottom: 15px; display: flex; align-items: center; gap: 10px; }
+    .topic-box { font-size: 13px; color: #444; line-height: 1.5; background: #fff; padding: 12px; border-radius: 10px; border-left: 4px solid var(--accent); font-style: italic; }
+    .flag-img { width: 24px; height: auto; border: 1px solid #eee; }
+    .comm-icon { color: var(--accent); width: 20px; text-align: center; }
+    @keyframes pageIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+
+<div class="portal-card">
+  <h2>The Secretariat</h2>
+  <div class="line"></div>
+  <p class="subtitle">Enter your name to see your live allocation.</p>
+  <input type="text" id="nameInput" placeholder="Enter Full Name..." onkeypress="if(event.key==='Enter') executeSearch()">
+  <button onclick="executeSearch()">SEARCH ALLOCATION</button>
+  <div id="result"></div>
+</div>
+
+<script>
+  // PASTE YOUR SHEETDB API LINK HERE
+  const apiURL = 'https://sheetdb.io/api/v1/8jmxc064ykf2d';
+
+  const flags = {
+    "United States": "us", "United Kingdom": "gb", "France": "fr", "Germany": "de", "India": "in",
+    "Japan": "jp", "Turkey": "tr", "Brazil": "br", "Saudi Arabia": "sa", "South Arabia": "sa", 
+    "South Africa": "za", "Indonesia": "id", "Mexico": "mx", "UAE": "ae", "Spain": "es", 
+    "Norway": "no", "Egypt": "eg", "Italy": "it", "Argentina": "ar", "Netherlands": "nl", 
+    "Canada": "ca", "Israel": "il", "Palestine": "ps", "Syria": "sy", "Yemen": "ye", 
+    "Iraq": "iq", "Iran": "ir", "China": "cn", "Russia": "ru", "Pakistan": "pk"
+  };
+
+  const topics = {
+    "UNSC": "The Escalating Conflict between Israel and Iran",
+    "PNA": "Strengthening Civilian Supremacy and Parliamentary Oversight in Pakistan"
+  };
+
+  async function executeSearch() {
+    const query = document.getElementById('nameInput').value.trim();
+    const resDiv = document.getElementById('result');
+    if (query.length < 2) return;
+
+    resDiv.style.display = 'block';
+    resDiv.innerHTML = '<p style="text-align:center; font-size:12px;">Searching database...</p>';
+
+    try {
+      // SheetDB Search Feature: searches the "Name" column for the query
+      const response = await fetch(`${apiURL}/search?Name=*${query}*&casesensitive=false`);
+      const data = await response.json();
+
+      if (data && data.length > 0) {
+        const found = data[0]; // Take the first matching result
+        const flagCode = flags[found.Country];
+        const flagHtml = flagCode ? `<img class="flag-img" src="https://flagcdn.com/w40/${flagCode}.png">` : `<i class="fa-solid fa-user-tie comm-icon"></i>`;
+        
+        resDiv.innerHTML = `
+          <div class="label">Delegate</div>
+          <div class="val"><i class="fa-solid fa-circle-user comm-icon"></i> ${found.Name}</div>
+          <div class="label">Country / Portfolio</div>
+          <div class="val">${flagHtml} ${found.Country}</div>
+          <div class="label">Committee</div>
+          <div class="val"><i class="fa-solid fa-building-columns comm-icon"></i> ${found.Committee}</div>
+          <div class="topic-box">${topics[found.Committee] || "Topic to be announced"}</div>
+        `;
+      } else {
+        resDiv.innerHTML = '<p style="color:red; text-align:center; font-size:14px;">No record found. Check spelling!</p>';
+      }
+    } catch (e) {
+      resDiv.innerHTML = '<p style="color:red; text-align:center;">Error connecting to Sheet.</p>';
+    }
+  }
+</script>
+</body>
+</html>
